@@ -205,7 +205,7 @@ table.grid{font-size:13px}.stack thead{display:none}.stack tr{display:grid;paddi
   <label><span>평가명</span><input type="text" id="mTitle" placeholder="예: 2학기 쓰기 수행평가"></label>
 </div>
 <div id="aiState" class="status"></div>
-<div class="who"><span id="whoMail"></span><span id="syncSt"></span><button class="sm ghost" id="btnLogout" hidden>로그아웃</button></div>
+<div class="who"><span id="whoMail"></span><span id="syncSt"></span><button class="sm ghost" id="btnKey" hidden>내 API 키</button><button class="sm ghost" id="btnLogout" hidden>로그아웃</button></div>
 
 <nav class="tabs" role="tablist" id="tabs"></nav>
 
@@ -378,12 +378,12 @@ const unfinal = () => { if (S.finalized[cls()]) { delete S.finalized[cls()]; ren
 
 /* ---------- Claude ---------- */
 let SAMPLE = null, AIERR = '';
-const AI_COPY = { not_allowed: '이 이메일은 아직 사용 등록이 되어 있지 않습니다. 관리자에게 등록을 요청해 주세요.', daily_limit: '오늘 쓸 수 있는 AI 사용 횟수를 다 썼습니다. 내일 다시 이어서 하세요. 처리된 학생은 저장되어 있습니다.', no_key: 'AI 연결 키가 아직 설정되지 않았습니다. 관리자에게 알려 주세요.', network: '인터넷 연결을 확인해 주세요.', not_granted: 'AI 사용이 허용되지 않았습니다. 교사 점수 입력과 파일 내려받기는 그대로 쓸 수 있습니다.', sampling_disabled: '이 계정에서는 AI를 쓸 수 없습니다.', rate_limited: 'AI 사용량이 많아 잠시 멈췄습니다. 조금 뒤에 다시 눌러 주세요. 처리된 학생은 저장되어 있습니다.', session_expired: '로그인이 만료되었습니다. 다시 로그인해 주세요.', image_rejected: '이미지를 읽을 수 없습니다. 다른 파일로 올려 주세요.', refused: 'AI가 이 요청을 처리하지 않았습니다. 내용을 바꿔 다시 시도해 주세요.', invalid_json: 'AI 응답 형식이 맞지 않았습니다. 다시 시도해 주세요.', prompt_too_large: '보내는 글이 너무 깁니다. 계획서 내용을 줄여 주세요.', images_unavailable: '이 화면에서는 이미지를 AI에 보낼 수 없습니다. 답안을 직접 입력하거나 엑셀로 올려 주세요.' };
+const AI_COPY = { need_key: '개인 Claude API 키가 필요합니다. 오른쪽 위 ‘내 API 키’에서 키를 넣어 주세요.', bad_key: '입력한 개인 API 키가 올바르지 않거나 사용할 수 없습니다. ‘내 API 키’에서 다시 확인해 주세요.', not_allowed: '이 이메일은 아직 사용 등록이 되어 있지 않습니다. 관리자에게 등록을 요청해 주세요.', daily_limit: '오늘 쓸 수 있는 AI 사용 횟수를 다 썼습니다. 내일 다시 이어서 하세요. 처리된 학생은 저장되어 있습니다.', no_key: 'AI 연결 키가 아직 설정되지 않았습니다. 관리자에게 알려 주세요.', network: '인터넷 연결을 확인해 주세요.', not_granted: 'AI 사용이 허용되지 않았습니다. 교사 점수 입력과 파일 내려받기는 그대로 쓸 수 있습니다.', sampling_disabled: '이 계정에서는 AI를 쓸 수 없습니다.', rate_limited: 'AI 사용량이 많아 잠시 멈췄습니다. 조금 뒤에 다시 눌러 주세요. 처리된 학생은 저장되어 있습니다.', session_expired: '로그인이 만료되었습니다. 다시 로그인해 주세요.', image_rejected: '이미지를 읽을 수 없습니다. 다른 파일로 올려 주세요.', refused: 'AI가 이 요청을 처리하지 않았습니다. 내용을 바꿔 다시 시도해 주세요.', invalid_json: 'AI 응답 형식이 맞지 않았습니다. 다시 시도해 주세요.', prompt_too_large: '보내는 글이 너무 깁니다. 계획서 내용을 줄여 주세요.', images_unavailable: '이 화면에서는 이미지를 AI에 보낼 수 없습니다. 답안을 직접 입력하거나 엑셀로 올려 주세요.' };
 const aiErr = e => AI_COPY[e?.code] || ('AI 호출 중 문제가 생겼습니다' + (e?.code ? ` (${e.code})` : '') + '. 다시 시도해 주세요.');
-const STOP_CODES = ['not_allowed','daily_limit','no_key','network','not_granted','sampling_disabled','rate_limited','session_expired','not_declared','capability_disabled','capability_removed','images_unavailable'];
+const STOP_CODES = ['need_key','bad_key','not_allowed','daily_limit','no_key','network','not_granted','sampling_disabled','rate_limited','session_expired','not_declared','capability_disabled','capability_removed','images_unavailable'];
 const AI_BTNS = '#btnExtract,#btnOcrAll,#btnGrade,#btnRegrade,#btnSetuk,#btnReSetuk,.needs-ai';
 function setAiState() {
-  $('#aiState').textContent = SAMPLE ? 'AI 사용 가능 · 학생 이름과 답안은 학교 Claude API로 처리되고, 점수·세특은 선생님 계정에만 저장됩니다.' : (AIERR || 'AI 연결을 확인하는 중입니다…');
+  $('#aiState').textContent = SAMPLE ? (ownKey() ? 'AI 사용 가능 · 개인 API 키 사용 중' : 'AI 사용 가능 · 학교 공용 키 사용 (공용 키가 허용되지 않은 계정은 ‘내 API 키’를 넣어 주세요)') + ' · 점수·세특은 선생님 계정에만 저장됩니다.' : (AIERR || 'AI 연결을 확인하는 중입니다…');
   document.querySelectorAll(AI_BTNS).forEach(b => { if (!b.dataset.busy) b.disabled = !SAMPLE; });
 }
 const DL = { save: async ({ filename, data }) => { const url = URL.createObjectURL(data); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); return { status: 'saved' }; } };
@@ -391,14 +391,28 @@ const toB64 = async blob => { const bm = await createImageBitmap(blob); const k 
 const looseJson = t => { t = String(t || '').trim(); try { return JSON.parse(t); } catch (e) {} const f = t.match(/```(?:json)?\s*([\s\S]*?)```/); if (f) try { return JSON.parse(f[1]); } catch (e) {} const a = Math.min(...['{', '['].map(c => t.indexOf(c)).filter(i => i >= 0)), b = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']')); if (a < b) try { return JSON.parse(t.slice(a, b + 1)); } catch (e) {} throw { code: 'invalid_json' }; };
 async function ask(p, o = {}) {
   const images = o.images ? await Promise.all((Array.isArray(o.images) ? o.images : [o.images]).map(toB64)) : [];
-  let res; try { res = await SB.functions.invoke(APP_CONFIG.FUNCTION_NAME || 'claude', { body: { prompt: p, images } }); } catch (e) { throw { code: 'network' }; }
+  const apiKey = ownKey(); let res; try { res = await SB.functions.invoke(APP_CONFIG.FUNCTION_NAME || 'claude', { body: apiKey ? { prompt: p, images, apiKey } : { prompt: p, images } }); } catch (e) { throw { code: 'network' }; }
   if (res.error) { let code = 'upstream_error'; try { code = (await res.error.context.json()).code || code; } catch (e) { if (res.error.name === 'FunctionsFetchError') code = 'network'; } throw { code }; }
   if (res.data?.truncated) throw { code: 'invalid_json' };
   return looseJson(res.data?.text);
 }
+const OWN = 'ewl-own-api-key';
+const ownKey = () => { try { return localStorage.getItem(OWN) || ''; } catch (e) { return ''; } };
+function keyLabel() { $('#btnKey').textContent = ownKey() ? '내 API 키 ✓' : '내 API 키'; }
+function keyDialog() {
+  $('#dlgT').textContent = '내 Claude API 키';
+  $('#dlgB').innerHTML = `<p class="note" style="margin-top:0">console.anthropic.com에서 만든 <b>sk-ant-</b>로 시작하는 키를 넣으면, AI 채점 비용이 이 키로 청구됩니다. 키는 <b>이 브라우저에만</b> 저장되고 서버에는 남지 않습니다. 다른 컴퓨터에서는 다시 넣어야 합니다.</p>
+  <input type="password" id="keyIn" autocomplete="off" placeholder="sk-ant-..." style="margin:6px 0 10px"><p class="note" id="keyNow"></p>
+  <div class="row"><button class="pri" id="keySave">저장</button><button class="red" id="keyDel">이 브라우저에서 지우기</button><button class="ghost" id="keyNo">닫기</button></div><div id="keyMsg" class="msg"></div>`;
+  $('#keyNow').textContent = ownKey() ? `저장된 키: ${ownKey().slice(0, 10)}…${ownKey().slice(-4)} (개인 키 사용 중)` : '저장된 키 없음 — 학교 공용 키가 허용된 경우에만 AI를 쓸 수 있습니다.';
+  $('#keySave').onclick = () => { const v = $('#keyIn').value.trim(); if (!/^sk-ant-\S{20,}$/.test(v)) return msg('#keyMsg', 'sk-ant-로 시작하는 키 전체를 붙여 넣어 주세요.', true); try { localStorage.setItem(OWN, v); } catch (e) { return msg('#keyMsg', '이 브라우저에 저장할 수 없습니다.', true); } keyLabel(); dlg.close(); setAiState(); };
+  $('#keyDel').onclick = () => { try { localStorage.removeItem(OWN); } catch (e) {} keyLabel(); dlg.close(); setAiState(); };
+  $('#keyNo').onclick = () => dlg.close();
+  dlg.showModal();
+}
 async function startSession(session) {
   USER = session?.user || null;
-  $('#gate').hidden = !!USER; $('#btnLogout').hidden = !USER; $('#whoMail').textContent = USER ? USER.email : '';
+  $('#gate').hidden = !!USER; $('#btnLogout').hidden = !USER; $('#btnKey').hidden = !USER; keyLabel(); $('#whoMail').textContent = USER ? USER.email : '';
   if (!USER) { SAMPLE = null; return; }
   SAMPLE = true; $('#syncSt').textContent = '서버에서 불러오는 중…';
   const { data, error } = await SB.from('workspaces').select('data').eq('user_id', USER.id).maybeSingle();
@@ -411,7 +425,8 @@ if (!SB) AIERR = '설정 파일(config.js)에 Supabase 주소와 키가 없습�
 else {
   SB.auth.onAuthStateChange((ev, session) => { if (['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT'].includes(ev)) startSession(session); });
   $('#loginForm').onsubmit = async e => { e.preventDefault(); const em = $('#loginMail').value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return msg('#loginMsg', '이메일 주소를 확인해 주세요.', true); msg('#loginMsg', '보내는 중…'); const { error } = await SB.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname } }); msg('#loginMsg', error ? '메일을 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.' : `${em}로 로그인 링크를 보냈습니다. 메일함(스팸함 포함)을 확인하세요.`, !!error); };
-  $('#btnLogout').onclick = async () => { await push(); await SB.auth.signOut(); try { localStorage.removeItem(KEY); } catch (e) {} S = def(); renderAll(); };
+  $('#btnKey').onclick = keyDialog;
+  $('#btnLogout').onclick = async () => { await push(); await SB.auth.signOut(); try { localStorage.removeItem(KEY); localStorage.removeItem(OWN); } catch (e) {} S = def(); renderAll(); };
 }
 
 /* ---------- 정보 · 탭 ---------- */
